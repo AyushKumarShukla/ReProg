@@ -44,6 +44,13 @@ Point_Set scatter_points(int len){
 	return ps;
 }
 
+void append(Point* p, Point_Set* ps){
+	int index = ps->cnt;
+	ps->points[index].x = p->x;
+	ps->points[index].y = p->y;
+	ps->cnt++;
+}
+
 int main(int arc, char* argv[]){
 	SDL_Init(SDL_INIT_VIDEO);
 	srand(time(0));
@@ -52,7 +59,7 @@ int main(int arc, char* argv[]){
 
 	SDL_Renderer *ren = SDL_CreateRenderer(mainwin,0, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC);
 	
-	int len = 4;
+	int len = 10;
 	Point_Set ps = scatter_points(len);
 	
 	SDL_Event event;
@@ -71,6 +78,35 @@ int main(int arc, char* argv[]){
 			SDL_RenderDrawPoint(ren, (int)ps.points[i].x , (int)ps.points[i].y);
 		}
 
+		//start algorithm
+		float left = 0;
+		float right = WIDTH;
+
+		Point_Set left_set;
+		left_set.cnt = 0;
+		Point_Set right_set;
+		right_set.cnt = 0;
+
+		while(1){
+			float mid = (left + right)/2.0;
+			SDL_RenderDrawLine(ren,mid,0,mid,HEIGHT);
+
+			for(int i=0;i<ps.cnt;i++){
+				if(ps.points[i].x <= mid)
+					append(&ps.points[i],&left_set);
+				else
+					append(&ps.points[i],&right_set);			
+			}
+
+			//find closest pair in left_set
+
+			//find closest pair in right_set
+			
+			// TODO: sort the ps list, so that the partition comes naturally
+			// TODO: devise a recursive procedure with base cases
+			// TODO: maybe learning to program recursive procedures is important ?...
+			break;
+		}
 
 		SDL_SetRenderDrawColor(ren,0x00,0x00,0x00,0xFF);
 		SDL_RenderPresent(ren);
