@@ -3,6 +3,7 @@
 #include<stdlib.h>
 #include<stdbool.h>
 #include<unistd.h>
+#include<math.h>
 
 //STRUCT DEFS
 
@@ -68,6 +69,17 @@ void insert(Items* list,int number, int value){
 	list->items[list->count++] = (Item){number,value};
 }
 
+void print(Items* list){
+	if(list==NULL){
+		printf("!BAD ARRAY POINTER");
+		return;
+	}
+	for(int i=0;i<list->count;i++){
+		printf("{%d,%d} ",list->items[i].number,list->items[i].value);
+	}
+	return;
+}
+
 static int cmd_set(char* noun, char* arg){
 	if(!strcmp(noun,"auction_size")){
 		for(int x=0;x<(int)strtol(arg,NULL,BASE_10);x++)
@@ -109,37 +121,46 @@ static int cmd_simulate(){
 	for(size_t i=0;i<auction.items->count;i++){
 		current_item = &(auction.items->items[i]);
 		auction.current_bid = 0;
-		printf("\nCurrent Item:%d, Value: %d\n",current_item->number,current_item->value);
-		printf("Current Bid: %d - INITIAL\n",auction.current_bid);
+		printf("\n\t[Current Item:%d, Value: %d]\n",current_item->number,current_item->value);
 		item_sold = false;
 
 		while(!item_sold){
 		sleep(1);
 		if(auction.player1->strategy(current_item,auction.current_bid,auction.player1->balance)){
 			auction.current_bid++;
-			auction.player1->balance--;
 			printf("Current Bid: %d LEADS: player1\n",auction.current_bid);
 		}
 		else{
 			//player2 takes item
+			auction.player2->balance -= auction.current_bid;
 			insert(auction.player2->items,current_item->number,current_item->value);
-			printf("\nPlayer 2 wins Item %d with value %d\n",current_item->number,current_item->value);
+			printf("\n\t[Player 2 wins Item %d with value %d]\n",current_item->number,current_item->value);
+			printf("Player_1 Balance: %d\n",auction.player1->balance);
+			printf("Player_2 Balance: %d\n",auction.player2->balance);
 			item_sold = true;
+			break;
 		}
 		
 		if(auction.player2->strategy(current_item,auction.current_bid,auction.player2->balance)){
 			auction.current_bid++;
-			auction.player2->balance--;
 			printf("Current Bid: %d LEADS: player2\n",auction.current_bid);
 		}
 		else{
 			//player1 takes item
+			auction.player1->balance -= auction.current_bid;
 			insert(auction.player1->items,current_item->number,current_item->value);
-			printf("\nPlayer 1 wins Item %d with value %d\n",current_item->number,current_item->value);
+			printf("\n\t[Player 1 wins Item %d with value %d]\n",current_item->number,current_item->value);
+			printf("Player_1 Balance: %d\n",auction.player1->balance);
+			printf("Player_2 Balance: %d\n",auction.player2->balance);
 			item_sold = true;
+			break;
 			}
 		}
 	}
+	printf("\n[FINAL WINNINGS]\n");
+	printf("Player1: "); print(auction.player1->items);
+	printf("\nPlayer2: "); print(auction.player2->items);
+	printf("\n");
 	return 0;
 }
 
@@ -157,14 +178,16 @@ void print_list(Items* items){
 }
 
 //PLAYER STRATEGIES
+#define CAN_AFFORD ( (current_bid+1) <= balance )
+
 bool aggressive_bidder(Item* current_item, int current_bid, int balance){
-	if(balance > 0)
+	if( CAN_AFFORD )
 		return true;
 	return false;
 }
 
 bool measured_bidder(Item* current_item, int current_bid, int balance){
-	if(current_bid < current_item->value)
+	if((current_bid < current_item->value) && CAN_AFFORD)
 		return true;
 	return false;
 }
